@@ -20,7 +20,7 @@ class OnceIslasApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Once Islas — Zamboanga 11-Island Open-World Explorer',
+      title: 'Once Islas — Flutter 3D Game Open-World Explorer using Flutter Scene',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(useMaterial3: true),
       home: const OnceIslasDemoScreen(),
