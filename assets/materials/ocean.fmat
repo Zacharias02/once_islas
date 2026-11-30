@@ -1,0 +1,612 @@
+material {
+  name: "Ocean",
+  shading_model: lit,
+  blending: alpha,
+  depth_write: false,
+  engine_inputs: [scene_depth, scene_color],
+  parameters: [
+    { type: float, name: u_time, default: 0.0 },
+    { type: vec4, name: u_shallow_color, hint: source_color, default: [0.34, 0.68, 0.66, 1.0] },
+    { type: vec4, name: u_deep_color, hint: source_color, default: [0.022, 0.095, 0.20, 1.0] },
+    { type: vec4, name: u_scatter_color, hint: source_color, default: [0.98, 0.45, 0.16, 1.0] },
+    { type: vec3, name: u_sun_dir, default: [-0.300, 0.136, -0.944] },
+    { type: float, name: u_daylight, default: 0.0 },
+    { type: vec4, name: u_boat_pos_speed, default: [4.45, 0.0, -30.5, 0.0] },
+    { type: vec3, name: u_boat_forward, default: [0.0, 0.0, -1.0] },
+    { type: vec4, name: u_dash_pos_speed, default: [0.0, -10.0, 0.0, 0.0] },
+    { type: vec4, name: u_npc_boat_0, default: [0.0, 0.0, 0.0, 0.0] },
+    { type: vec4, name: u_npc_boat_1, default: [0.0, 0.0, 0.0, 0.0] },
+    { type: vec4, name: u_npc_boat_2, default: [0.0, 0.0, 0.0, 0.0] },
+    { type: vec4, name: u_npc_boat_3, default: [0.0, 0.0, 0.0, 0.0] },
+    { type: vec4, name: u_npc_boat_4, default: [0.0, 0.0, 0.0, 0.0] },
+    { type: vec4, name: u_npc_boat_5, default: [0.0, 0.0, 0.0, 0.0] },
+    { type: vec4, name: u_npc_boat_6, default: [0.0, 0.0, 0.0, 0.0] },
+    { type: vec4, name: u_npc_boat_7, default: [0.0, 0.0, 0.0, 0.0] },
+    { type: vec4, name: u_npc_boat_8, default: [0.0, 0.0, 0.0, 0.0] },
+    { type: vec4, name: u_npc_boat_9, default: [0.0, 0.0, 0.0, 0.0] }
+  ],
+  varyings: [
+    { type: float, name: v_jacobian },
+    { type: float, name: v_foam_trail },
+    { type: float, name: v_wave_height },
+    { type: float, name: v_sand_height }
+  ]
+}
+
+vertex {
+  float evalIsla(vec2 xz, vec2 center, vec2 radii, float peak) {
+    vec2 d = (xz - center) / radii;
+    float norm = length(d);
+    if (norm >= 1.40) return -4.5;
+    float t = clamp(1.0 - norm / 1.40, 0.0, 1.0);
+    return -4.5 + (4.5 + peak) * (t * t * (3.0 - 2.0 * t));
+  }
+
+  float evalSpit(vec2 xz, vec2 a, vec2 b, float width, float peak) {
+    vec2 ab = b - a;
+    float u = clamp(dot(xz - a, ab) / dot(ab, ab), 0.0, 1.0);
+    float dist = length(xz - (a + u * ab));
+    float norm = dist / (width * (1.05 - 0.30 * u));
+    if (norm >= 1.45) return -4.5;
+    float t = clamp(1.0 - norm / 1.45, 0.0, 1.0);
+    return -4.5 + (4.5 + peak * (1.0 - 0.35 * u * u)) * (t * t * (3.0 - 2.0 * t));
+  }
+
+  // Analytic heightfield for all 11 sized-up islands of Once Islas + crescent sandbar spits
+  float sampleAnalyticSandHeight(vec2 xz) {
+    float h = -4.5;
+    // 1. Sallangan (0, 0) + wide southern ridge + southwest sandbar peninsula
+    h = max(h, evalIsla(xz, vec2(0.0, 0.0), vec2(40.0, 32.0), 5.20));
+    h = max(h, evalSpit(xz, vec2(-46.0, 24.0), vec2(48.0, 28.0), 40.0, 6.80));
+    h = max(h, evalSpit(xz, vec2(-32.0, 18.0), vec2(-88.0, 38.0), 30.0, 1.45));
+    // 2. Simaddang (138, 26) + rocky reef spit
+    h = max(h, evalIsla(xz, vec2(138.0, 26.0), vec2(46.0, 38.0), 8.80));
+    h = max(h, evalSpit(xz, vec2(162.0, 8.0), vec2(198.0, -26.0), 32.0, 0.95));
+    // 3. Buh-Buh (235, -75) + northern tidal sandbar lobe
+    h = max(h, evalIsla(xz, vec2(235.0, -75.0), vec2(54.0, 44.0), 9.20));
+    h = max(h, evalSpit(xz, vec2(218.0, -96.0), vec2(186.0, -148.0), 36.0, 1.45));
+    // 4. Baung-Baung (355, -115)
+    h = max(h, evalIsla(xz, vec2(355.0, -115.0), vec2(50.0, 42.0), 11.20));
+    // 5. Bisaya-Bisaya (455, -28) + wave-cut sea-stack rock shelf
+    h = max(h, evalIsla(xz, vec2(455.0, -28.0), vec2(66.0, 56.0), 16.50));
+    h = max(h, evalSpit(xz, vec2(422.0, -54.0), vec2(376.0, -96.0), 38.0, 2.15));
+    // 6. Lambang-Lambang (-165, -125) + twin-island walkable sandbar tombolo
+    h = max(h, evalIsla(xz, vec2(-165.0, -125.0), vec2(48.0, 42.0), 7.60));
+    h = max(h, evalSpit(xz, vec2(-165.0, -152.0), vec2(-148.0, -218.0), 34.0, 1.65));
+    // 7. Baguias (0, -140) + northern main ridge + curving white sandbar tail
+    h = max(h, evalIsla(xz, vec2(0.0, -140.0), vec2(42.0, 22.0), 4.85));
+    h = max(h, evalSpit(xz, vec2(-24.0, -162.0), vec2(36.0, -166.0), 34.0, 6.20));
+    h = max(h, evalSpit(xz, vec2(22.0, -142.0), vec2(86.0, -124.0), 30.0, 1.15));
+    // 8. Kabugan (-178, -335) + southeast sandy spit
+    h = max(h, evalIsla(xz, vec2(-178.0, -335.0), vec2(84.0, 68.0), 14.80));
+    h = max(h, evalSpit(xz, vec2(-124.0, -306.0), vec2(-78.0, -276.0), 38.0, 1.25));
+    // 9. Panganak (172, -315) + crescent sandbar spit
+    h = max(h, evalIsla(xz, vec2(172.0, -315.0), vec2(42.0, 36.0), 5.80));
+    h = max(h, evalSpit(xz, vec2(192.0, -306.0), vec2(246.0, -278.0), 34.0, 1.10));
+    // 10. Sirommon (32, -435) + sweeping hook-shaped crescent sandbar
+    h = max(h, evalIsla(xz, vec2(32.0, -435.0), vec2(58.0, 48.0), 9.40));
+    h = max(h, evalSpit(xz, vec2(62.0, -426.0), vec2(138.0, -392.0), 38.0, 1.35));
+    h = max(h, evalSpit(xz, vec2(138.0, -392.0), vec2(166.0, -422.0), 28.0, 0.75));
+    // 11. Lampinigin (-315, -475) + outer gulf sand spit
+    h = max(h, evalIsla(xz, vec2(-315.0, -475.0), vec2(50.0, 42.0), 8.20));
+    h = max(h, evalSpit(xz, vec2(-342.0, -466.0), vec2(-405.0, -444.0), 34.0, 1.35));
+    return h;
+  }
+
+  void addPoseidonCascadeWave(
+    vec2 xz,
+    float t,
+    float damp,
+    vec2 dir,
+    float amp,
+    float freq,
+    float speed,
+    float steep,
+    inout vec3 offset,
+    inout vec3 tangent,
+    inout vec3 binormal,
+    inout float jxx,
+    inout float jzz,
+    inout float jxz,
+    inout float trailAccum
+  ) {
+    vec2 d = normalize(dir);
+    float a = amp * damp;
+    float phase = dot(d, xz) * freq + t * speed;
+    float c = cos(phase);
+    float s = sin(phase);
+    float q = steep / max(a * freq * 16.0, 1e-4);
+    float wa = freq * a;
+
+    offset.x += q * a * d.x * c;
+    offset.y += a * s;
+    offset.z += q * a * d.y * c;
+
+    float qwaSin = q * wa * s;
+    float waCos = wa * c;
+
+    tangent += vec3(-d.x * d.x * qwaSin, d.x * waCos, -d.x * d.y * qwaSin);
+    binormal += vec3(-d.x * d.y * qwaSin, d.y * waCos, -d.y * d.y * qwaSin);
+
+    jxx -= d.x * d.x * qwaSin;
+    jzz -= d.y * d.y * qwaSin;
+    jxz -= d.x * d.y * qwaSin;
+
+    float trailPhase = phase - speed * 0.65;
+    float trailCrest = max(0.0, sin(trailPhase));
+    trailAccum += (q * wa) * trailCrest * trailCrest;
+  }
+
+  void Vertex(inout VertexInputs vertex) {
+    vec2 xz = vertex.world_position.xz;
+    float sandH = sampleAnalyticSandHeight(xz);
+    v_sand_height = sandH;
+
+    float analyticDepth = max(0.0, -sandH);
+    float damp = smoothstep(0.0, 1.8, analyticDepth);
+
+    float t = material_params.u_time;
+    vec3 offset = vec3(0.0);
+    vec3 tangent = vec3(1.0, 0.0, 0.0);
+    vec3 binormal = vec3(0.0, 0.0, 1.0);
+    float jxx = 1.0;
+    float jzz = 1.0;
+    float jxz = 0.0;
+    float trailAccum = 0.0;
+
+    // --- Cascade 0: Long Ocean Swells (4 waves, lambda ~ 26m..52m) ---
+    addPoseidonCascadeWave(xz, t, damp, vec2(0.80, 0.60),  0.240, 0.12, 1.25, 0.54, offset, tangent, binormal, jxx, jzz, jxz, trailAccum);
+    addPoseidonCascadeWave(xz, t, damp, vec2(0.35, 0.94),  0.180, 0.17, 1.50, 0.50, offset, tangent, binormal, jxx, jzz, jxz, trailAccum);
+    addPoseidonCascadeWave(xz, t, damp, vec2(-0.38, 0.92), 0.135, 0.24, 1.78, 0.46, offset, tangent, binormal, jxx, jzz, jxz, trailAccum);
+    addPoseidonCascadeWave(xz, t, damp, vec2(0.93, 0.37),  0.105, 0.31, 2.02, 0.44, offset, tangent, binormal, jxx, jzz, jxz, trailAccum);
+
+    // --- Cascade 1: Intermediate Wind Waves (6 waves, lambda ~ 7m..18m) ---
+    addPoseidonCascadeWave(xz, t, damp, vec2(0.68, 0.73),  0.082, 0.42, 2.35, 0.42, offset, tangent, binormal, jxx, jzz, jxz, trailAccum);
+    addPoseidonCascadeWave(xz, t, damp, vec2(0.91, -0.41), 0.068, 0.54, 2.68, 0.40, offset, tangent, binormal, jxx, jzz, jxz, trailAccum);
+    addPoseidonCascadeWave(xz, t, damp, vec2(-0.65, 0.76), 0.056, 0.68, 3.00, 0.38, offset, tangent, binormal, jxx, jzz, jxz, trailAccum);
+    addPoseidonCascadeWave(xz, t, damp, vec2(0.52, 0.85),  0.046, 0.85, 3.35, 0.36, offset, tangent, binormal, jxx, jzz, jxz, trailAccum);
+    addPoseidonCascadeWave(xz, t, damp, vec2(-0.22, 0.98), 0.038, 1.05, 3.72, 0.34, offset, tangent, binormal, jxx, jzz, jxz, trailAccum);
+    addPoseidonCascadeWave(xz, t, damp, vec2(0.84, 0.54),  0.032, 1.28, 4.10, 0.32, offset, tangent, binormal, jxx, jzz, jxz, trailAccum);
+
+    // --- Cascade 2: Short Gravity Chop (6 waves, lambda ~ 1.9m..4.5m) ---
+    addPoseidonCascadeWave(xz, t, damp, vec2(0.75, 0.66),  0.025, 1.55, 4.50, 0.30, offset, tangent, binormal, jxx, jzz, jxz, trailAccum);
+    addPoseidonCascadeWave(xz, t, damp, vec2(0.41, 0.91),  0.020, 1.85, 4.92, 0.28, offset, tangent, binormal, jxx, jzz, jxz, trailAccum);
+    addPoseidonCascadeWave(xz, t, damp, vec2(-0.53, 0.85), 0.016, 2.20, 5.38, 0.26, offset, tangent, binormal, jxx, jzz, jxz, trailAccum);
+    addPoseidonCascadeWave(xz, t, damp, vec2(0.96, 0.28),  0.013, 2.60, 5.85, 0.24, offset, tangent, binormal, jxx, jzz, jxz, trailAccum);
+    addPoseidonCascadeWave(xz, t, damp, vec2(0.62, -0.78), 0.010, 3.05, 6.32, 0.22, offset, tangent, binormal, jxx, jzz, jxz, trailAccum);
+    addPoseidonCascadeWave(xz, t, damp, vec2(0.71, 0.70),  0.008, 3.50, 6.80, 0.20, offset, tangent, binormal, jxx, jzz, jxz, trailAccum);
+
+    vertex.world_position += offset;
+    vertex.world_normal = normalize(cross(binormal, tangent));
+    v_wave_height = offset.y;
+    v_jacobian = jxx * jzz - jxz * jxz;
+    v_foam_trail = trailAccum;
+  }
+}
+
+fragment {
+  float hash21(vec2 p) {
+    vec2 p2 = fract(p * vec2(123.34, 456.21));
+    p2 += dot(p2, p2 + 45.32);
+    return fract(p2.x * p2.y);
+  }
+
+  float valueNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+  }
+
+  float fbm3(vec2 p) {
+    float v = 0.0;
+    v += 0.500 * valueNoise(p);
+    p = mat2(0.8, -0.6, 0.6, 0.8) * p * 2.03;
+    v += 0.300 * valueNoise(p);
+    p = mat2(0.8, 0.6, -0.6, 0.8) * p * 2.07;
+    v += 0.200 * valueNoise(p);
+    return v;
+  }
+
+  // Organic, domain-warped water-normal V-ripple and turbulent crest shimmer
+  // that blends seamlessly into the ocean waves with zero hard geometric edges
+  void evalSubtleBoatWake(
+    vec2 worldXZ,
+    vec2 relXZ,
+    vec2 bFwd,
+    vec2 bRight,
+    float speedNorm,
+    float hullWidth,
+    float spreadRate,
+    float maxTrailLen,
+    float rippleStrength,
+    float foamStrength,
+    float t,
+    inout vec2 wakeNormalDelta,
+    inout float wakeFoamOut
+  ) {
+    float along = dot(relXZ, bFwd);
+    float acrossSigned = dot(relXZ, bRight);
+
+    // Trail extends behind the contact point (trail > 0 is aft)
+    float trail = -along;
+    if (trail <= -0.5 || trail >= maxTrailLen) {
+      return;
+    }
+
+    float effTrail = max(0.0, trail + 0.5);
+    float normTrail = clamp(trail / maxTrailLen, 0.0, 1.0);
+
+    // Smooth C1 fade at both the bow tip and the far trailing tail
+    float bowFade = smoothstep(-0.5, 1.8, trail);
+    float tailFade = (1.0 - normTrail) * (1.0 - normTrail);
+    float lengthFade = bowFade * tailFade;
+
+    // Organic wave-turbulence domain warp so the V-arms undulate with the ocean
+    // instead of forming a rigid straight geometric triangle
+    float waveWarp = (fbm3(worldXZ * 0.72 + vec2(t * 0.45, -t * 0.38)) - 0.5) *
+        (0.28 + effTrail * 0.055);
+    float across = max(0.0, abs(acrossSigned) + waveWarp);
+
+    float wakeHalfW = hullWidth + effTrail * spreadRate;
+    float maxReach = wakeHalfW * 2.35 + 1.25;
+    if (across >= maxReach) {
+      return;
+    }
+
+    // Soft outer feather that smoothly reaches 0.0 well inside maxReach (never clips!)
+    float outerFeather = smoothstep(maxReach, wakeHalfW * 0.65, across);
+    float signSide = acrossSigned >= 0.0 ? 1.0 : -1.0;
+
+    // Diverging Kelvin V-ripple arm + inner harmonic wave crest + turbulent center wash
+    float armSpread = max(0.32, 0.42 + effTrail * 0.085);
+    float armDist = across - wakeHalfW * 0.80;
+    float armEnv = exp(-(armDist * armDist) / armSpread) * lengthFade * outerFeather;
+
+    float innerDist = across - wakeHalfW * 0.44;
+    float innerEnv = exp(-(innerDist * innerDist) / (armSpread * 1.25)) *
+        lengthFade *
+        outerFeather *
+        0.65;
+
+    float centerSpread = max(0.22, hullWidth * 0.95 + effTrail * 0.045);
+    float centerEnv = exp(-(across * across) / centerSpread) * lengthFade * outerFeather;
+
+    // Continuous 3D water-normal wavelets (diverging oblique waves + transverse stern waves)
+    // Because this perturbs N before Fresnel & sun glint, the wake naturally shares the ocean's colors!
+    float divergingPhase = across * 4.4 - effTrail * 1.65 - t * 8.8 + waveWarp * 2.2;
+    float transversePhase = effTrail * 2.35 - t * 7.2 + across * 0.85;
+    float divWave = cos(divergingPhase) * (armEnv + innerEnv * 0.75);
+    float transWave = sin(transversePhase) * centerEnv * 0.55;
+
+    vec2 localNormalShift =
+        bRight * (signSide * divWave) -
+        bFwd * (divWave * 0.42 + transWave);
+    wakeNormalDelta += localNormalShift * (speedNorm * rippleStrength);
+
+    // Broken, lacy turbulent water streaks on the wave crests (zero flat triangle fill!)
+    float flowStreak = fbm3(vec2(effTrail * 0.42 - t * 2.2, acrossSigned * 1.75 + waveWarp * 1.5));
+    float fineBubble = fbm3(worldXZ * 2.65 - bFwd * (t * 1.9));
+    float crestRipple = clamp(sin(divergingPhase) * 0.5 + 0.5, 0.0, 1.0);
+
+    float laceMask = smoothstep(0.46, 0.84, flowStreak * 0.62 + fineBubble * 0.38);
+    float softFoam = (armEnv * (0.45 + 0.55 * crestRipple) +
+            innerEnv * 0.45 +
+            centerEnv * 0.68) *
+        laceMask *
+        speedNorm *
+        foamStrength;
+    wakeFoamOut = max(wakeFoamOut, softFoam);
+  }
+
+  // Evaluates main center hull V-trail + subtle port/starboard outrigger balancer trails for any moving vinta
+  void evalVintaCompleteWake(
+    vec2 worldXZ,
+    vec2 boatXZ,
+    vec2 bFwd,
+    float speedNorm,
+    float scaleRatio,
+    float t,
+    inout vec2 wakeNormDelta,
+    inout float boatWakeFoam
+  ) {
+    vec2 relToBoat = worldXZ - boatXZ;
+    // Fast radial bounding check (~56m around the boat)
+    if (dot(relToBoat, relToBoat) > 3136.0) {
+      return;
+    }
+    vec2 bRight = vec2(bFwd.y, -bFwd.x);
+
+    // 1. Main center wooden hull: organic water-normal V-ripples & broken streaky crest shimmer
+    vec2 bowOrigin = boatXZ + bFwd * (4.1 * scaleRatio);
+    evalSubtleBoatWake(
+      worldXZ,
+      worldXZ - bowOrigin,
+      bFwd,
+      bRight,
+      speedNorm,
+      0.68 * scaleRatio,
+      0.24,
+      36.0 * scaleRatio,
+      0.52,
+      0.34,
+      t,
+      wakeNormDelta,
+      boatWakeFoam
+    );
+
+    // 2. Port bamboo balancer (katig): subtle water-normal skimming ripple
+    vec2 portKatigOrigin = boatXZ + bFwd * (3.2 * scaleRatio) + bRight * (3.98 * scaleRatio);
+    evalSubtleBoatWake(
+      worldXZ,
+      worldXZ - portKatigOrigin,
+      bFwd,
+      bRight,
+      speedNorm,
+      0.18 * scaleRatio,
+      0.085,
+      15.0 * scaleRatio,
+      0.24,
+      0.12,
+      t + 1.7,
+      wakeNormDelta,
+      boatWakeFoam
+    );
+
+    // 3. Starboard bamboo balancer (katig): subtle water-normal skimming ripple
+    vec2 stbdKatigOrigin = boatXZ + bFwd * (3.2 * scaleRatio) - bRight * (3.98 * scaleRatio);
+    evalSubtleBoatWake(
+      worldXZ,
+      worldXZ - stbdKatigOrigin,
+      bFwd,
+      bRight,
+      speedNorm,
+      0.18 * scaleRatio,
+      0.085,
+      15.0 * scaleRatio,
+      0.24,
+      0.12,
+      t + 3.4,
+      wakeNormDelta,
+      boatWakeFoam
+    );
+  }
+
+  void evalPackedNpcBoatWake(
+    vec2 worldXZ,
+    vec4 packedBoat,
+    float t,
+    inout vec2 wakeNormDelta,
+    inout float boatWakeFoam
+  ) {
+    vec2 rel = worldXZ - packedBoat.xy;
+    if (dot(rel, rel) > 3136.0) {
+      return;
+    }
+    float scaleRatio = length(packedBoat.zw);
+    if (scaleRatio > 0.1) {
+      vec2 bFwd = packedBoat.zw / scaleRatio;
+      evalVintaCompleteWake(
+        worldXZ,
+        packedBoat.xy,
+        bFwd,
+        0.92,
+        scaleRatio,
+        t,
+        wakeNormDelta,
+        boatWakeFoam
+      );
+    }
+  }
+
+  float sampleCaustics(vec2 xz, float t) {
+    vec2 uv1 = xz * 1.45 + vec2(t * 0.35, t * 0.22);
+    vec2 uv2 = xz * 1.62 - vec2(t * 0.28, -t * 0.31);
+    float n1 = abs(valueNoise(uv1) - 0.5);
+    float n2 = abs(valueNoise(uv2) - 0.5);
+    float c = smoothstep(0.18, 0.01, n1 * 0.6 + n2 * 0.6);
+    return c * c;
+  }
+
+  void Surface(inout MaterialInputs material) {
+    highp vec3 worldPos = GetWorldPosition();
+    vec3 N = GetWorldNormal();
+    vec3 V = GetViewDirection();
+    float t = material_params.u_time;
+
+    // Distance-attenuated dual-cascade capillary FBM normal perturbation
+    float viewDist = length(v_viewvector);
+    float microFade = 1.0 - smoothstep(15.0, 220.0, viewDist);
+    vec2 pA = worldPos.xz * 1.55 + vec2(t * 0.58, t * 0.42);
+    vec2 pB = worldPos.xz * 4.20 - vec2(t * 0.52, -t * 0.68);
+    float eps = 0.16;
+    float h0 = fbm3(pA) + 0.48 * valueNoise(pB);
+    float hx = fbm3(pA + vec2(eps, 0.0)) + 0.48 * valueNoise(pB + vec2(eps, 0.0));
+    float hz = fbm3(pA + vec2(0.0, eps)) + 0.48 * valueNoise(pB + vec2(0.0, eps));
+    vec2 dMicro = vec2(hx - h0, hz - h0) * (0.48 * (0.28 + 0.72 * microFade));
+
+    // Evaluate Player Vinta + All 10 Moving Fleet Vintas V-Trail Ripples BEFORE lighting/Fresnel/glitter
+    // so the wake ripples naturally reflect the sunset sky and blend into the ocean color!
+    float boatSpeed = material_params.u_boat_pos_speed.w;
+    float boatWakeFoam = 0.0;
+    vec2 wakeNormDelta = vec2(0.0);
+
+    if (boatSpeed > 0.15) {
+      vec2 boatXZ = material_params.u_boat_pos_speed.xz;
+      vec2 bFwd = normalize(material_params.u_boat_forward.xz);
+      float speedNorm = clamp(boatSpeed / 8.0, 0.0, 1.20);
+      evalVintaCompleteWake(
+        worldPos.xz,
+        boatXZ,
+        bFwd,
+        speedNorm,
+        1.0,
+        t,
+        wakeNormDelta,
+        boatWakeFoam
+      );
+    }
+
+    evalPackedNpcBoatWake(worldPos.xz, material_params.u_npc_boat_0, t + 0.5, wakeNormDelta, boatWakeFoam);
+    evalPackedNpcBoatWake(worldPos.xz, material_params.u_npc_boat_1, t + 1.1, wakeNormDelta, boatWakeFoam);
+    evalPackedNpcBoatWake(worldPos.xz, material_params.u_npc_boat_2, t + 1.7, wakeNormDelta, boatWakeFoam);
+    evalPackedNpcBoatWake(worldPos.xz, material_params.u_npc_boat_3, t + 2.3, wakeNormDelta, boatWakeFoam);
+    evalPackedNpcBoatWake(worldPos.xz, material_params.u_npc_boat_4, t + 2.9, wakeNormDelta, boatWakeFoam);
+    evalPackedNpcBoatWake(worldPos.xz, material_params.u_npc_boat_5, t + 3.5, wakeNormDelta, boatWakeFoam);
+    evalPackedNpcBoatWake(worldPos.xz, material_params.u_npc_boat_6, t + 4.1, wakeNormDelta, boatWakeFoam);
+    evalPackedNpcBoatWake(worldPos.xz, material_params.u_npc_boat_7, t + 4.7, wakeNormDelta, boatWakeFoam);
+    evalPackedNpcBoatWake(worldPos.xz, material_params.u_npc_boat_8, t + 5.3, wakeNormDelta, boatWakeFoam);
+    evalPackedNpcBoatWake(worldPos.xz, material_params.u_npc_boat_9, t + 5.9, wakeNormDelta, boatWakeFoam);
+
+    // Dash shallow shore wading ripples (concentric water-normal wavelets & foam ring around Dash's feet)
+    vec3 dashPos = material_params.u_dash_pos_speed.xyz;
+    float dashSpeed = material_params.u_dash_pos_speed.w;
+    if (dashPos.y > -0.6 && dashPos.y < 0.55) {
+      vec2 relDash = worldPos.xz - dashPos.xz;
+      float dDash2 = dot(relDash, relDash);
+      if (dDash2 < 6.25 && dDash2 > 1e-5) {
+        float dDash = sqrt(dDash2);
+        vec2 dirDash = relDash / dDash;
+        float shoreSubmerge = smoothstep(0.55, 0.15, dashPos.y);
+        float moveAmp = clamp(0.25 + dashSpeed * 0.22, 0.25, 1.0) * shoreSubmerge;
+        float ringEnv = smoothstep(2.4, 0.12, dDash) * smoothstep(0.04, 0.18, dDash);
+        float ringPhase = dDash * 14.5 - t * 10.5;
+        float ringWave = cos(ringPhase) * ringEnv * moveAmp * 0.42;
+        wakeNormDelta += dirDash * ringWave;
+        float ringCrest = smoothstep(0.55, 0.96, sin(ringPhase)) * ringEnv * moveAmp * 0.36;
+        boatWakeFoam = max(boatWakeFoam, ringCrest);
+      }
+    }
+
+    N = normalize(N + vec3(-(dMicro.x + wakeNormDelta.x), 0.0, -(dMicro.y + wakeNormDelta.y)));
+
+    // Combine scene_depth world position with analytic archipelago SDF depth
+    highp vec3 sceneBgPos = GetSceneWorldPosition(vec2(0.0));
+    float sceneVerticalDepth = max(0.0, worldPos.y - sceneBgPos.y);
+    float analyticVerticalDepth = max(0.0, worldPos.y - v_sand_height);
+    float waterDepth = min(sceneVerticalDepth, analyticVerticalDepth);
+
+    // Sunset <-> Peg-Photo Crystal Turquoise-Aqua & Tropical Ocean Blue Palette
+    float dayMix = clamp(material_params.u_daylight, 0.0, 1.0);
+    vec3 shallowCol = mix(material_params.u_shallow_color.rgb, vec3(0.18, 0.80, 0.78), dayMix);
+    vec3 lagoonJade = mix(material_params.u_shallow_color.rgb * 0.55, vec3(0.06, 0.60, 0.76), dayMix);
+    if (dayMix < 0.99) {
+      lagoonJade = mix(vec3(0.07, 0.36, 0.44), vec3(0.06, 0.60, 0.76), dayMix);
+    }
+    vec3 deepCol = mix(material_params.u_deep_color.rgb, vec3(0.03, 0.36, 0.68), dayMix);
+
+    vec3 absorption = mix(vec3(0.95, 0.46, 0.36), vec3(0.76, 0.26, 0.20), dayMix);
+    vec3 transmittance = exp(-absorption * waterDepth);
+    float sandbarGlow = exp(-waterDepth * 1.25);
+    vec3 waterCol = mix(deepCol, lagoonJade, transmittance);
+    waterCol = mix(waterCol, shallowCol, sandbarGlow);
+
+    // Refract underlying golden sandbar seabed in crystal-clear shallows (like peg photo!)
+    vec2 refractOffset = N.xz * clamp(waterDepth * 0.018, 0.0, 0.028);
+    vec3 refractedSand = GetSceneColor(refractOffset);
+    float sandVisibility = exp(-waterDepth * mix(0.95, 1.15, dayMix));
+    if (dot(refractedSand, refractedSand) > 0.001) {
+      float caustic = sampleCaustics(worldPos.xz + N.xz * waterDepth * 0.4, t);
+      float causticMask = smoothstep(0.04, 0.42, waterDepth) * exp(-waterDepth * 0.72);
+      vec3 causticTint = mix(vec3(0.85, 0.56, 0.28), vec3(0.55, 0.92, 0.96), dayMix);
+      vec3 sandTint = mix(vec3(1.05, 0.82, 0.65), vec3(0.82, 0.96, 0.92), dayMix);
+      vec3 sunlitSand = refractedSand * (vec3(1.0) + causticTint * caustic * causticMask);
+      waterCol = mix(waterCol, sunlitSand * mix(vec3(1.0), sandTint, 0.45), sandVisibility * mix(0.68, 0.46, dayMix));
+    }
+
+    // 1. Wave-Lip Subsurface Scattering (Sunset fiery amber-crimson vs Peg-Photo luminous turquoise-aqua)
+    vec3 L = normalize(material_params.u_sun_dir);
+    float sssDot = max(0.0, dot(V, -L + N * 0.55));
+    float crestHeightMask = smoothstep(-0.06, 0.42, v_wave_height);
+    float thinLip = pow(1.0 - max(0.0, N.y), 0.62);
+    float sss = (pow(sssDot, 2.8) * 1.15 + 0.22 + thinLip * 0.40) * crestHeightMask;
+    vec3 scatterCol = mix(material_params.u_scatter_color.rgb, vec3(0.14, 0.84, 0.80), dayMix);
+    waterCol += scatterCol * sss * mix(0.85, 0.55, dayMix);
+
+    // 2. Schlick Fresnel Sky Reflection (Sunset violet/crimson-gold vs Peg-Photo Tropical Sky Blue)
+    float ndotv = max(0.0, dot(N, V));
+    float fresnel = pow(1.0 - ndotv, 4.0);
+    vec3 R = reflect(-V, N);
+    float sunAlign = clamp(dot(normalize(vec2(R.x, R.z)), normalize(vec2(L.x, L.z))) * 0.5 + 0.5, 0.0, 1.0);
+    vec3 sunsetSkyReflect = mix(
+      vec3(0.48, 0.24, 0.42),
+      vec3(0.98, 0.46, 0.22),
+      pow(sunAlign, 1.6)
+    );
+    vec3 daylightSkyReflect = mix(
+      vec3(0.12, 0.56, 0.84),
+      vec3(0.36, 0.76, 0.94),
+      pow(sunAlign, 1.8)
+    );
+    vec3 skyReflect = mix(sunsetSkyReflect, daylightSkyReflect, dayMix);
+    waterCol = mix(waterCol, skyReflect, fresnel * mix(0.64, 0.16, dayMix));
+
+    // 3. Shimmering Sun Glitter Path (Sunset molten-gold road vs Summer subtle wave sparkles)
+    vec3 H = normalize(L + V);
+    vec3 N_road = normalize(vec3(N.x * 1.40, N.y * mix(0.36, 0.92, dayMix), N.z * 1.40));
+    float roadGlow = pow(max(0.0, dot(N_road, H)), mix(22.0, 88.0, dayMix));
+    float midGlitter = pow(max(0.0, dot(N_road, H)), mix(75.0, 175.0, dayMix));
+    float sharpSparkle = pow(max(0.0, dot(N, H)), 210.0);
+
+    vec3 sunsetSunPath =
+        vec3(1.0, 0.42, 0.10) * (roadGlow * 0.95) +
+        vec3(1.0, 0.68, 0.24) * (midGlitter * 1.55) +
+        vec3(1.0, 0.94, 0.68) * (sharpSparkle * 3.80);
+    vec3 daylightSunPath =
+        vec3(0.65, 0.92, 0.98) * (roadGlow * 0.22) +
+        vec3(0.95, 0.99, 1.0) * (midGlitter * 0.72) +
+        vec3(1.0, 0.99, 0.94) * (sharpSparkle * 2.40);
+    waterCol += mix(sunsetSunPath, daylightSunPath, dayMix);
+
+    // --- Poseidon Foam System: Active Jacobian Whitecaps + Trailing Decay + Surf ---
+    vec2 windDir = normalize(vec2(0.72, 0.69));
+    vec2 windPerp = vec2(-windDir.y, windDir.x);
+    vec2 windUV = vec2(dot(worldPos.xz, windDir), dot(worldPos.xz, windPerp));
+
+    float streakNoise = fbm3(vec2(windUV.x * 0.45 - t * 0.42, windUV.y * 2.25));
+    float bubbleDetail = fbm3(worldPos.xz * 3.4 - windDir * t * 0.55);
+
+    float activeFold = smoothstep(0.68, 0.24, v_jacobian) * smoothstep(0.04, 0.34, v_wave_height);
+    float activeWhitecap = smoothstep(0.28, 0.66, activeFold + (bubbleDetail - 0.45) * 0.42);
+    float trailWake = smoothstep(0.42, 0.85, v_foam_trail) * smoothstep(0.32, 0.68, streakNoise * 0.6 + bubbleDetail * 0.4);
+    float windrow = smoothstep(0.64, 0.82, streakNoise) * smoothstep(0.12, 0.42, v_wave_height) * 0.45;
+    float openOceanFoam = max(activeWhitecap, max(trailWake * 0.82, windrow));
+
+    float shoreZone = smoothstep(1.05, 0.08, waterDepth) * smoothstep(0.0, 0.022, waterDepth);
+    float waveWash = sin(waterDepth * 18.5 - t * 3.5 + bubbleDetail * 3.6);
+    float shoreFoamBand = shoreZone * smoothstep(0.10, 0.68, waveWash + bubbleDetail * 0.58);
+    float contactFoam = smoothstep(0.22, 0.012, waterDepth) * (0.72 + 0.28 * bubbleDetail);
+
+    float totalFoam = clamp(max(openOceanFoam, max(shoreFoamBand, contactFoam)), 0.0, 1.0);
+    vec3 sunsetFoamColor = mix(vec3(0.95, 0.78, 0.72), vec3(1.0, 0.90, 0.76), pow(sunAlign, 1.5));
+    vec3 daylightFoamColor = vec3(0.95, 0.99, 1.0);
+    vec3 foamColor = mix(sunsetFoamColor, daylightFoamColor, dayMix);
+    vec3 finalRgb = mix(waterCol, foamColor, totalFoam * 0.88);
+
+    // Blend boat wake aerated water shimmer organically with the local ocean color & sky reflection
+    if (boatWakeFoam > 0.001) {
+      vec3 wakeTint = mix(waterCol * 1.22 + skyReflect * 0.28, foamColor, 0.35);
+      finalRgb = mix(finalRgb, wakeTint, clamp(boatWakeFoam, 0.0, 0.65));
+    }
+    totalFoam = max(totalFoam, boatWakeFoam * 0.55);
+
+    float edgeAlpha = smoothstep(0.0, 0.10, waterDepth);
+    float baseAlpha = mix(0.86, 0.98, clamp((1.0 - transmittance.r) + fresnel * 0.35 + totalFoam, 0.0, 1.0));
+
+    float baseRoughness = mix(0.04, 0.13, 1.0 - microFade);
+    material.base_color = vec4(finalRgb, edgeAlpha * baseAlpha);
+    // In Daylight, add self-luminous turquoise water radiance so the ocean stays crystal-bright
+    // even when wave facets face away from the directional sun
+    material.emissive = finalRgb * mix(0.04, 0.46, dayMix);
+    material.normal = N;
+    material.metallic = 0.0;
+    material.roughness = mix(baseRoughness, 0.68, totalFoam);
+    material.specular = mix(1.0, 0.35, dayMix);
+
+    PrepareMaterial(material);
+  }
+}

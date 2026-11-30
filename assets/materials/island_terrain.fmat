@@ -1,0 +1,215 @@
+material {
+  name: "IslandTerrain",
+  shading_model: lit,
+  parameters: [
+    { type: float, name: u_time, default: 0.0 },
+    { type: vec3, name: u_sun_dir, default: [-0.300, 0.136, -0.944] },
+    { type: float, name: u_daylight, default: 0.0 }
+  ],
+  varyings: [
+    { type: float, name: v_rock_hint },
+    { type: float, name: v_sandbar_hint },
+    { type: float, name: v_elevation }
+  ]
+}
+
+vertex {
+  void Vertex(inout VertexInputs vertex) {
+    v_rock_hint = vertex.uv.x;
+    v_sandbar_hint = vertex.uv.y;
+    v_elevation = vertex.world_position.y;
+  }
+}
+
+fragment {
+  float hash21(vec2 p) {
+    vec2 p2 = fract(p * vec2(123.34, 456.21));
+    p2 += dot(p2, p2 + 45.32);
+    return fract(p2.x * p2.y);
+  }
+
+  float valueNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+  }
+
+  float fbm3(vec2 p) {
+    float v = 0.0;
+    v += 0.500 * valueNoise(p);
+    p = mat2(0.8, -0.6, 0.6, 0.8) * p * 2.05;
+    v += 0.320 * valueNoise(p);
+    p = mat2(0.8, 0.6, -0.6, 0.8) * p * 2.11;
+    v += 0.180 * valueNoise(p);
+    return v;
+  }
+
+  void Surface(inout MaterialInputs material) {
+    highp vec3 worldPos = GetWorldPosition();
+    vec3 N = normalize(GetWorldNormal());
+    vec3 V = GetViewDirection();
+    vec3 L = normalize(material_params.u_sun_dir);
+    float y = v_elevation;
+    float t = material_params.u_time;
+
+    float slope = clamp(1.0 - N.y, 0.0, 1.0);
+    float rockHint = clamp(v_rock_hint, 0.0, 1.0);
+    float sandbarHint = clamp(v_sandbar_hint, 0.0, 1.0);
+
+    vec2 xzMacro = worldPos.xz * 0.065;
+    vec2 xzMid = worldPos.xz * 0.34;
+    vec2 xzMicro = worldPos.xz * 1.85;
+
+    float nMacro = fbm3(xzMacro);
+    float nMid = fbm3(xzMid);
+    float nMicro = valueNoise(xzMicro);
+
+    // -------------------------------------------------------------------------
+    // 1. Warm Golden Beach Sand & Sandbars + Wet Mirror Shoreline
+    //    (High-chroma golden-tan sand so it NEVER looks gray!)
+    // -------------------------------------------------------------------------
+    float dayMix = clamp(material_params.u_daylight, 0.0, 1.0);
+    vec3 warmBeachSand = mix(vec3(0.84, 0.67, 0.52), vec3(0.95, 0.74, 0.40), dayMix);
+    vec3 powderySandbar = mix(vec3(0.96, 0.82, 0.68), vec3(0.99, 0.82, 0.48), dayMix);
+    vec3 coralRoseTint = mix(vec3(0.92, 0.68, 0.62), vec3(0.92, 0.68, 0.34), dayMix);
+
+    float sandRipple = sin(worldPos.x * 3.6 + worldPos.z * 2.4 + nMid * 4.2) * 0.5 + 0.5;
+    vec3 drySandColor = mix(warmBeachSand, coralRoseTint, nMacro * 0.45);
+    drySandColor = mix(drySandColor, powderySandbar, clamp(sandbarHint * 0.85 + 0.25 * (1.0 - rockHint), 0.0, 1.0));
+    drySandColor *= (0.93 + 0.07 * sandRipple + 0.05 * (nMicro - 0.5));
+
+    if (y < -0.15) {
+      float reefPatch = smoothstep(0.46, 0.72, fbm3(worldPos.xz * 0.16));
+      float seagrass = smoothstep(0.52, 0.78, fbm3(worldPos.xz * 0.09 + vec2(13.4, -7.2)));
+      vec3 coralHeadCol = vec3(0.18, 0.28, 0.24);
+      vec3 seagrassCol = vec3(0.12, 0.30, 0.20);
+      float subDepthMask = smoothstep(-0.15, -1.6, y);
+      drySandColor = mix(drySandColor, coralHeadCol, reefPatch * subDepthMask * 0.65);
+      drySandColor = mix(drySandColor, seagrassCol, seagrass * subDepthMask * 0.50);
+    }
+
+    // Dynamic animated wave-wash line along the shoreline (-0.35m .. +0.38m)
+    float wavePulse = 0.12 * sin(t * 2.6 + worldPos.x * 0.18 + worldPos.z * 0.15);
+    float wetLevel = 0.34 + wavePulse;
+    float wetness = (1.0 - smoothstep(-0.15, wetLevel, y)) * smoothstep(-1.2, -0.05, y);
+
+    // Wet intertidal beach mirrors the sky (Sunset fiery crimson-gold vs Summer warm golden-tan wet sand)
+    vec3 H = normalize(L + V);
+    vec3 N_wet = normalize(vec3(N.x * 0.4, N.y, N.z * 0.4));
+    float wetSunStreak = pow(max(0.0, dot(N_wet, H)), 26.0);
+    float wetFresnel = pow(1.0 - max(0.0, dot(N_wet, V)), 3.2);
+    vec3 sunsetWetMirror = mix(vec3(0.82, 0.34, 0.46), vec3(1.0, 0.55, 0.22), wetFresnel);
+    vec3 daylightWetMirror = mix(vec3(0.82, 0.64, 0.36), vec3(0.98, 0.86, 0.56), wetFresnel);
+    vec3 wetSkyMirror = mix(sunsetWetMirror, daylightWetMirror, dayMix);
+
+    vec3 wetDarken = mix(vec3(0.55, 0.44, 0.42), vec3(0.82, 0.64, 0.38), dayMix);
+    vec3 sandColor = mix(drySandColor, drySandColor * wetDarken, wetness * 0.68);
+    sandColor = mix(sandColor, wetSkyMirror, wetness * mix(0.42, 0.22, dayMix));
+    vec3 wetSunTint = mix(vec3(1.0, 0.68, 0.26), vec3(1.0, 0.90, 0.60), dayMix);
+    sandColor += wetSunTint * (wetSunStreak * wetness * 1.05);
+    float sandRoughness = mix(0.84, 0.14, wetness);
+
+    // -------------------------------------------------------------------------
+    // 2. Wave-Cut Coastal Rock Terraces & 3D Boulders (Never Covered by Green!)
+    // -------------------------------------------------------------------------
+    float strataCoord = worldPos.y * 4.8 + nMid * 2.6 + nMacro * 3.2;
+    float strataBands = sin(strataCoord) * 0.5 + 0.5;
+    float creviceMask = smoothstep(0.32, 0.72, fbm3(worldPos.xz * 0.55 + vec2(worldPos.y * 1.4)));
+
+    vec3 ochreTerraceRock = mix(vec3(0.74, 0.46, 0.28), vec3(0.80, 0.58, 0.34), dayMix);
+    vec3 rustSandstone = mix(vec3(0.60, 0.34, 0.22), vec3(0.66, 0.44, 0.26), dayMix);
+    vec3 darkKarstCliff = mix(vec3(0.22, 0.18, 0.20), vec3(0.38, 0.28, 0.20), dayMix);
+    vec3 slateCrevice = mix(vec3(0.13, 0.11, 0.13), vec3(0.24, 0.18, 0.13), dayMix);
+    vec3 mineralStreak = mix(vec3(0.64, 0.54, 0.48), vec3(0.84, 0.70, 0.50), dayMix);
+
+    vec3 lowerTerraceCol = mix(ochreTerraceRock, rustSandstone, strataBands);
+    lowerTerraceCol = mix(lowerTerraceCol, darkKarstCliff, creviceMask * 0.62);
+
+    float verticalStreak = smoothstep(0.58, 0.84, fbm3(vec2(worldPos.x * 0.45 + worldPos.z * 0.45, worldPos.y * 0.18)));
+    vec3 upperCliffCol = mix(darkKarstCliff, slateCrevice, creviceMask * 0.75);
+    upperCliffCol = mix(upperCliffCol, lowerTerraceCol * 0.85, (1.0 - slope) * 0.55);
+    upperCliffCol = mix(upperCliffCol, mineralStreak, verticalStreak * slope * 0.38);
+
+    float cliffHeightBlend = smoothstep(0.8, 3.4, y);
+    vec3 rockColor = mix(lowerTerraceCol, upperCliffCol, cliffHeightBlend);
+
+    float rockWetness = 1.0 - smoothstep(-0.2, 0.68 + wavePulse, y);
+    rockColor = mix(rockColor, slateCrevice * 0.85, rockWetness * 0.62);
+    rockColor += wetSunTint * (wetSunStreak * rockWetness * 0.75);
+    float rockRoughness = mix(0.72, 0.15, rockWetness);
+
+    float slopeRockMask = smoothstep(0.16, 0.44, slope);
+    float explicitRockFormation = smoothstep(0.65, 0.92, rockHint);
+    float coastalRockShelfMask = rockHint * smoothstep(-0.85, 0.05, y) * (1.0 - smoothstep(1.8, 3.6, y) * (1.0 - rockHint * 0.65));
+    float totalRockMask = clamp(max(explicitRockFormation, max(slopeRockMask, coastalRockShelfMask)), 0.0, 1.0);
+    totalRockMask *= (1.0 - sandbarHint * (1.0 - max(slopeRockMask, explicitRockFormation)) * 0.88);
+
+    // -------------------------------------------------------------------------
+    // 3. Vivid, Lush Tropical Green Island Hills (Peg-Photo Palm & Jungle Green)
+    // -------------------------------------------------------------------------
+    vec3 deepJungleGreen = mix(vec3(0.08, 0.25, 0.10), vec3(0.14, 0.50, 0.12), dayMix);
+    vec3 sunlitEmerald = mix(vec3(0.24, 0.45, 0.15), vec3(0.32, 0.68, 0.16), dayMix);
+    vec3 goldenCanopy = mix(vec3(0.52, 0.48, 0.16), vec3(0.52, 0.80, 0.22), dayMix);
+    vec3 coastalMoss = mix(vec3(0.30, 0.38, 0.18), vec3(0.28, 0.62, 0.16), dayMix);
+
+    float canopyCluster = fbm3(worldPos.xz * 0.22);
+    float frondDetail = fbm3(worldPos.xz * 0.95);
+    vec3 foliageColor = mix(deepJungleGreen, sunlitEmerald, smoothstep(0.28, 0.72, canopyCluster));
+    foliageColor = mix(foliageColor, goldenCanopy, smoothstep(0.52, 0.84, frondDetail) * 0.72);
+    foliageColor = mix(coastalMoss, foliageColor, smoothstep(2.0, 3.5, y));
+    foliageColor *= (0.92 + 0.18 * nMicro);
+
+    // Keep the beach shoreline where Dash walks (y < 2.10m) warm golden sand (like peg photo!),
+    // while island interior hills (y >= 2.10m) are lush green and 3D rocks stay warm sandstone
+    float vegElevationMask = smoothstep(2.10, 3.10, y);
+    float vegCliffCutoff = 1.0 - smoothstep(0.32, 0.58, slope);
+    float vegMask = vegElevationMask *
+        vegCliffCutoff *
+        (1.0 - sandbarHint * 0.95) *
+        (1.0 - totalRockMask * 0.94);
+
+    // -------------------------------------------------------------------------
+    // 4. Combine Biomes + Full Daylight Sunlit Radiance (Zero Night-Time Shadows!)
+    // -------------------------------------------------------------------------
+    vec3 finalAlbedo = mix(sandColor, rockColor, totalRockMask);
+    finalAlbedo = mix(finalAlbedo, foliageColor, vegMask);
+
+    vec3 L_terrain = normalize(mix(L, vec3(-0.26, 0.78, -0.57), dayMix));
+    float ndotl = dot(N, L_terrain);
+    float sunFacing = clamp(ndotl, 0.0, 1.0);
+    float shadowSide = clamp(-ndotl, 0.0, 1.0);
+    vec3 sunRimTint = mix(vec3(1.16, 0.92, 0.74), vec3(1.12, 1.04, 0.88), dayMix);
+    vec3 shadowTint = mix(vec3(0.76, 0.72, 0.88), vec3(0.96, 0.90, 0.78), dayMix);
+    finalAlbedo *= mix(vec3(1.0), sunRimTint, sunFacing * mix(0.55, 0.35, dayMix));
+    finalAlbedo *= mix(vec3(1.0), shadowTint, shadowSide * mix(0.38, 0.15, dayMix));
+
+    float finalRoughness = mix(sandRoughness, rockRoughness, totalRockMask);
+    finalRoughness = mix(finalRoughness, 0.80, vegMask);
+
+    float eps = 0.22;
+    float hC = fbm3(xzMid);
+    float hX = fbm3(xzMid + vec2(eps, 0.0));
+    float hZ = fbm3(xzMid + vec2(0.0, eps));
+    float bumpStrength = mix(0.14, 0.58, max(totalRockMask, vegMask * 0.75));
+    vec2 dBump = vec2(hX - hC, hZ - hC) * bumpStrength;
+
+    float strataBump = cos(strataCoord) * 0.26 * totalRockMask;
+    N = normalize(N + vec3(-dBump.x, strataBump, -dBump.y));
+
+    material.base_color = vec4(finalAlbedo, 1.0);
+    // In Daylight, add direct sunlit emissive bounce so camera-facing beaches,
+    // rocks, and green island hills stay bright and sunny even when looking into the sun!
+    material.emissive = finalAlbedo * mix(0.04, 0.62, dayMix);
+    material.normal = N;
+    material.metallic = 0.0;
+    material.roughness = clamp(finalRoughness, 0.06, 0.96);
+    material.specular = mix(0.50, 0.80, max(wetness, rockWetness * totalRockMask)) * mix(1.0, 0.45, dayMix);
+
+    PrepareMaterial(material);
+  }
+}

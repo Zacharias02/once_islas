@@ -1,0 +1,38 @@
+name: once_islas
+description: "Once Islas — First-person tropical island & vinta sailing demo powered by Flutter Scene and Flutter GPU."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  flutter_scene: ^0.24.3
+  hooks: ^2.0.0
+  vector_math: ^2.2.0
+  web: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  image: ^4.5.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/audio/
+    - assets/models/
+    - assets/textures/
+    - flutter_scene_generated/
+    - path: flutter_scene_generated/metal_ios/
+      platforms: [ios]
+    - path: flutter_scene_generated/metal_desktop/
+      platforms: [macos]
+    - path: flutter_scene_generated/opengl_es_vulkan/
+      platforms: [android, linux, windows]
+    - path: flutter_scene_generated/opengl_es/
+      platforms: [web]

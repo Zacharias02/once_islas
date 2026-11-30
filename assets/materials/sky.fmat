@@ -1,0 +1,304 @@
+material {
+  name: "OnceIslasSky",
+  parameters: [
+    { type: float, name: u_daylight, default: 0.0 },
+    { type: float, name: u_time, default: 0.0 },
+    { type: vec3, name: u_sun_dir, default: [-0.320, 0.016, -0.947] }
+  ]
+}
+
+sky {
+  float hash21(vec2 p) {
+    vec2 p2 = fract(p * vec2(123.34, 456.21));
+    p2 += dot(p2, p2 + 45.32);
+    return fract(p2.x * p2.y);
+  }
+
+  float valueNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+  }
+
+  float fbm4(vec2 p) {
+    float v = 0.0;
+    v += 0.500 * valueNoise(p);
+    p = mat2(0.8, -0.6, 0.6, 0.8) * p * 2.03;
+    v += 0.270 * valueNoise(p);
+    p = mat2(0.8, 0.6, -0.6, 0.8) * p * 2.07;
+    v += 0.145 * valueNoise(p);
+    p = mat2(0.6, -0.8, 0.8, 0.6) * p * 2.11;
+    v += 0.085 * valueNoise(p);
+    return v;
+  }
+
+  float hash31(vec3 p) {
+    p = fract(p * vec3(123.34, 456.21, 789.12));
+    p += dot(p, p.yzx + 45.32);
+    return fract((p.x + p.y) * p.z);
+  }
+
+  float valueNoise3D(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    vec3 u = f * f * (3.0 - 2.0 * f);
+    float n000 = hash31(i);
+    float n100 = hash31(i + vec3(1.0, 0.0, 0.0));
+    float n010 = hash31(i + vec3(0.0, 1.0, 0.0));
+    float n110 = hash31(i + vec3(1.0, 1.0, 0.0));
+    float n001 = hash31(i + vec3(0.0, 0.0, 1.0));
+    float n101 = hash31(i + vec3(1.0, 0.0, 1.0));
+    float n011 = hash31(i + vec3(0.0, 1.0, 1.0));
+    float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
+    float nx00 = mix(n000, n100, u.x);
+    float nx10 = mix(n010, n110, u.x);
+    float nx01 = mix(n001, n101, u.x);
+    float nx11 = mix(n011, n111, u.x);
+    float nxy0 = mix(nx00, nx10, u.y);
+    float nxy1 = mix(nx01, nx11, u.y);
+    return mix(nxy0, nxy1, u.z);
+  }
+
+  float fbm3D(vec3 p) {
+    float v = 0.0;
+    v += 0.520 * valueNoise3D(p);
+    p = p * 2.05 + vec3(13.7, 29.3, 41.1);
+    v += 0.300 * valueNoise3D(p);
+    p = p * 2.09 + vec3(53.2, 17.9, 83.4);
+    v += 0.180 * valueNoise3D(p);
+    return v;
+  }
+
+  float mountainProfile(float phi, float seed, float maxElev) {
+    float chainEnv = clamp(
+      0.55 + 0.35 * sin(phi * 2.0 + seed * 1.4) + 0.25 * cos(phi * 3.0 - seed * 0.9),
+      0.15,
+      1.0
+    );
+    float r1 = 1.0 - abs(sin(phi * 4.0 + seed * 1.1));
+    float r2 = 1.0 - abs(sin(phi * 9.0 - seed * 2.3));
+    float r3 = 1.0 - abs(cos(phi * 17.0 + seed * 3.7));
+    float r4 = 1.0 - abs(sin(phi * 31.0 - seed * 5.1));
+    float r5 = 0.5 + 0.5 * cos(phi * 53.0 + seed * 7.3);
+    float ridge = 0.44 * (r1 * r1) + 0.28 * r2 + 0.16 * r3 + 0.08 * r4 + 0.04 * r5;
+    return maxElev * chainEnv * (0.22 + 0.78 * ridge);
+  }
+
+  vec3 Sky(vec3 dir) {
+    float dayMix = clamp(material_params.u_daylight, 0.0, 1.0);
+    float t = material_params.u_time;
+    vec3 L = normalize(material_params.u_sun_dir);
+
+    float sunDot = clamp(dot(dir, L), -1.0, 1.0);
+    vec2 dirXZ = vec2(dir.x, dir.z);
+    vec2 sunXZ = vec2(L.x, L.z);
+    float dirHorizLen = max(1e-4, length(dirXZ));
+    float sunHorizLen = max(1e-4, length(sunXZ));
+    float sunAzimuthDot = clamp(dot(dirXZ / dirHorizLen, sunXZ / sunHorizLen), -1.0, 1.0);
+    float solarProximity = pow((sunAzimuthDot + 1.0) * 0.5, 2.0);
+
+    // Continuous vertical coordinate: v = 0 at zenith (dir.y = 1), v = 1 at horizon (dir.y = 0)
+    float clampedY = max(0.0, dir.y);
+    float latitude = asin(clamp(clampedY, 0.0, 1.0));
+    float v = 1.0 - latitude / 1.5707963;
+    float phi = atan(dir.z, dir.x);
+
+    // -------------------------------------------------------------------------
+    // 1. Multi-Band Sunset <-> Peg-Photo Bright Tropical Cyan-Cerulean Sky
+    // -------------------------------------------------------------------------
+    vec3 sunZenith = vec3(0.125, 0.157, 0.306);
+    vec3 sunMidUpper = vec3(0.580, 0.243, 0.439);
+    vec3 sunLowerMid = vec3(
+      0.933 + 0.067 * solarProximity,
+      0.361 + 0.149 * solarProximity,
+      0.243 - 0.070 * solarProximity
+    );
+    vec3 sunHorizon = vec3(
+      0.965 + 0.035 * solarProximity,
+      0.529 + 0.280 * solarProximity,
+      0.267 + 0.080 * solarProximity
+    );
+
+    vec3 sunsetSkyCol;
+    if (v < 0.38) {
+      sunsetSkyCol = mix(sunZenith, sunMidUpper, smoothstep(0.0, 0.38, v));
+    } else if (v < 0.72) {
+      sunsetSkyCol = mix(sunMidUpper, sunLowerMid, smoothstep(0.38, 0.72, v));
+    } else {
+      sunsetSkyCol = mix(sunLowerMid, sunHorizon, smoothstep(0.72, 1.0, v));
+    }
+
+    // Peg-Photo Bright Sunny Tropical Sky Blue (bright cyan-cerulean, never dark navy!)
+    vec3 dayDeepZenith = vec3(0.11, 0.58, 0.90);
+    vec3 dayMidCerulean = vec3(0.24, 0.70, 0.95);
+    vec3 dayLowSkyBlue = vec3(0.38, 0.79, 0.97);
+    vec3 dayHorizonMist = mix(
+      vec3(0.34, 0.76, 0.96),
+      vec3(0.48, 0.82, 0.97),
+      solarProximity
+    );
+
+    vec3 daylightSkyCol;
+    if (clampedY > 0.22) {
+      daylightSkyCol = mix(dayMidCerulean, dayDeepZenith, smoothstep(0.22, 0.75, clampedY));
+    } else if (clampedY > 0.045) {
+      daylightSkyCol = mix(dayLowSkyBlue, dayMidCerulean, smoothstep(0.045, 0.22, clampedY));
+    } else {
+      daylightSkyCol = mix(dayHorizonMist, dayLowSkyBlue, smoothstep(0.0, 0.045, clampedY));
+    }
+
+    vec3 skyCol = mix(sunsetSkyCol, daylightSkyCol, dayMix);
+
+    // -------------------------------------------------------------------------
+    // 2. Peg-Photo Fluffy White Trade-Wind Cumulus Clouds Along Horizon & Sky
+    //    Evaluated in continuous 3D cylindrical space (hDir.x, hDir.y, clampedY)
+    //    so there is ZERO atan(z,x) branch-cut seam anywhere in 360 degrees!
+    // -------------------------------------------------------------------------
+    vec2 hDir = dirXZ / dirHorizLen;
+    vec3 cylPos = vec3(hDir * 2.8, clampedY * 9.5);
+    vec3 windDrift1 = vec3(t * 0.012, -t * 0.009, -t * 0.004);
+    vec3 windDrift2 = vec3(-t * 0.018, t * 0.014, t * 0.006);
+    float billowBase = fbm3D(cylPos + windDrift1);
+    float billowDetail = fbm3D(cylPos * 2.35 + windDrift2);
+
+    float cloudFloor = smoothstep(0.020, 0.052, clampedY);
+    float cloudCeiling = 1.0 - smoothstep(0.15, 0.34, clampedY - billowBase * 0.14);
+    float horizonCumulus = smoothstep(0.49, 0.73, billowBase * 0.65 + billowDetail * 0.35) *
+        cloudFloor *
+        cloudCeiling;
+
+    vec2 domeUV = dir.xz / (clampedY + 0.18);
+    float highCloud = smoothstep(0.53, 0.78, fbm4(domeUV * 1.35 + vec2(t * 0.008, 0.0))) *
+        smoothstep(0.12, 0.30, clampedY);
+
+    float cloudMask = clamp(max(horizonCumulus * 0.92, highCloud * 0.76), 0.0, 1.0);
+
+    if (cloudMask > 0.01) {
+      float cloudGold = pow(max(0.0, sunDot), 2.8);
+      float cloudTopFactor = smoothstep(0.03, 0.19, clampedY + (billowDetail - 0.5) * 0.06);
+      float lowSilhouette = (1.0 - cloudTopFactor) * smoothstep(0.30, 0.75, cloudMask);
+
+      // Sunset clouds
+      vec3 sunsetLitCloud = vec3(
+        0.97 * (0.78 + 0.22 * cloudGold),
+        0.41 + 0.43 * cloudGold,
+        0.49 * (1.0 - 0.55 * cloudGold)
+      );
+      vec3 sunsetCloudCol = mix(sunsetLitCloud, vec3(0.21, 0.16, 0.25), lowSilhouette * 0.72);
+
+      // Daylight peg-photo clouds: pure bright cotton-white puffs with soft sky-blue undersides
+      vec3 dayLitCloud = vec3(1.0, 1.0, 0.99);
+      vec3 dayCloudShade = vec3(0.76, 0.88, 0.96);
+      vec3 dayCloudCol = mix(dayLitCloud, dayCloudShade, lowSilhouette * 0.42);
+
+      vec3 cloudCol = mix(sunsetCloudCol, dayCloudCol, dayMix);
+      skyCol = mix(skyCol, cloudCol, clamp(cloudMask * 0.92, 0.0, 0.94));
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. Distant Horizon Mountain Range Silhouettes
+    // -------------------------------------------------------------------------
+    if (v > 0.78) {
+      float straitOpen = smoothstep(0.68, 0.15, sunAzimuthDot);
+      float hNorm = 1.0 - v;
+
+      float farRidge = mountainProfile(phi, 1.0, 0.078) * straitOpen;
+      float midRidge = mountainProfile(phi, 2.7, 0.054) * straitOpen;
+      float nearRidge = mountainProfile(phi, 5.3, 0.034) * straitOpen;
+
+      if (hNorm < farRidge) {
+        float edge = smoothstep(farRidge, farRidge - 0.004, hNorm);
+        float rim = smoothstep(farRidge - 0.012, farRidge, hNorm);
+        vec3 sunFar = vec3(
+          0.44 + 0.31 * solarProximity + 0.22 * rim * solarProximity,
+          0.19 + 0.16 * solarProximity + 0.15 * rim * solarProximity,
+          0.30 - 0.05 * solarProximity
+        );
+        vec3 dayFar = vec3(0.46, 0.76, 0.88);
+        skyCol = mix(skyCol, mix(sunFar, dayFar, dayMix), edge * 0.82);
+      }
+
+      if (hNorm < midRidge) {
+        float edge = smoothstep(midRidge, midRidge - 0.0035, hNorm);
+        float rim = smoothstep(midRidge - 0.009, midRidge, hNorm);
+        vec3 sunMid = vec3(
+          0.25 + 0.20 * solarProximity + 0.27 * rim * solarProximity,
+          0.13 + 0.09 * solarProximity + 0.14 * rim * solarProximity,
+          0.23 - 0.04 * solarProximity
+        );
+        vec3 dayMid = vec3(0.32, 0.64, 0.68);
+        skyCol = mix(skyCol, mix(sunMid, dayMid, dayMix), edge * 0.88);
+      }
+
+      if (hNorm < nearRidge) {
+        float edge = smoothstep(nearRidge, nearRidge - 0.003, hNorm);
+        vec3 sunNear = vec3(0.13 + 0.10 * solarProximity, 0.09 + 0.05 * solarProximity, 0.16);
+        vec3 dayNear = vec3(0.24, 0.54, 0.44);
+        skyCol = mix(skyCol, mix(sunNear, dayNear, dayMix), edge);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. Crisp Animated Sun Disk + Minimal Soft Summer Sunrays
+    // -------------------------------------------------------------------------
+    if (sunDot > 0.0 && dir.y > -0.005) {
+      float horizonClip = smoothstep(-0.004, 0.003, dir.y);
+      float subtleHalo = pow(sunDot, mix(16.0, 28.0, dayMix));
+      float rimGlow = pow(sunDot, mix(140.0, 190.0, dayMix));
+
+      float sunDiskOuter = smoothstep(0.9985, 0.9991, sunDot);
+      float sunDiskCore = smoothstep(0.9991, 0.9995, sunDot);
+
+      float rayEffect = 0.0;
+      if (dayMix > 0.01) {
+        vec3 sunUp = normalize(vec3(0.0, 1.0, 0.0) - L * L.y);
+        vec3 sunRight = normalize(cross(L, sunUp));
+        vec2 rayOffset = vec2(dot(dir - L, sunRight), dot(dir - L, sunUp));
+        float rayAngle = atan(rayOffset.y, rayOffset.x);
+        float rayDist = length(rayOffset);
+
+        float raySpokes =
+            0.55 * pow(max(0.0, cos(rayAngle * 5.0 + t * 0.05)), 10.0) +
+            0.45 * pow(max(0.0, cos(rayAngle * 8.0 - t * 0.04 + 1.2)), 12.0);
+        float rayRadial = smoothstep(0.22, 0.035, rayDist) * smoothstep(0.022, 0.052, rayDist);
+        rayEffect = dayMix * raySpokes * rayRadial * 0.22;
+      }
+
+      vec3 sunsetHaloCol =
+          vec3(0.26, 0.09, 0.015) * subtleHalo +
+          vec3(0.48, 0.22, 0.04) * rimGlow;
+      vec3 daylightHaloCol =
+          vec3(0.22, 0.20, 0.10) * subtleHalo +
+          vec3(0.48, 0.44, 0.22) * rimGlow +
+          vec3(1.0, 0.92, 0.55) * rayEffect;
+
+      skyCol += mix(sunsetHaloCol, daylightHaloCol, dayMix) * horizonClip;
+
+      vec3 sunsetDisk = vec3(1.0, 0.76 + 0.22 * sunDiskCore, 0.33 + 0.53 * sunDiskCore);
+      vec3 daylightDisk = vec3(1.0, 0.97 + 0.03 * sunDiskCore, 0.80 + 0.18 * sunDiskCore);
+      vec3 diskCol = mix(sunsetDisk, daylightDisk, dayMix) * mix(1.22, 1.32, dayMix);
+
+      skyCol = mix(skyCol, diskCol, sunDiskOuter * horizonClip);
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. Continuous Lower-Hemisphere Horizon Blend
+    //    In Daylight, nadir is warm golden-sand & turquoise ground-bounce so
+    //    SkyEnvironment IBL illuminates all 3D islands/trees/rocks brightly!
+    // -------------------------------------------------------------------------
+    if (dir.y < 0.0) {
+      vec3 sunsetNadir = vec3(0.07, 0.09, 0.17);
+      vec3 daylightNadir = vec3(0.84, 0.78, 0.62);
+      vec3 nadirCol = mix(sunsetNadir, daylightNadir, dayMix);
+      float nadirBlend = smoothstep(0.0, 0.35, -dir.y);
+      skyCol = mix(skyCol, nadirCol, pow(nadirBlend, 0.65));
+    }
+
+    return pow(max(skyCol, vec3(0.0)), vec3(2.2));
+  }
+}
