@@ -1968,7 +1968,7 @@ class _BottomTitle extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          'Once Islas  ·  Flutter Scene x Gemini 4 Argon Game Demo',
+          'Once Islas  ·  Flutter Scene x Gemini 4 Game Demo',
           style: TextStyle(
             color: Colors.white,
             fontSize: 13,
