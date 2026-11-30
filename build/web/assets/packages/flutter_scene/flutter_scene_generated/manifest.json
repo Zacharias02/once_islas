@@ -1,0 +1,90 @@
+{
+  "schema": 3,
+  "package": "flutter_scene",
+  "entries": [
+    {
+      "family": "material",
+      "id": "physical",
+      "file": "metal_desktop/material.physical.47832495.index.json",
+      "stamp": "2a451e18ad285445",
+      "target": "metalDesktop"
+    },
+    {
+      "family": "material",
+      "id": "physical",
+      "file": "metal_ios/material.physical.05ccdbdb.index.json",
+      "stamp": "c1cabec72fa9a084",
+      "target": "metalIos"
+    },
+    {
+      "family": "material",
+      "id": "physical",
+      "file": "opengl_es/material.physical.2c63eac3.index.json",
+      "stamp": "b87364a4b05738e9",
+      "target": "openglEs"
+    },
+    {
+      "family": "material",
+      "id": "physical#shaderbundle",
+      "file": "metal_desktop/material.physical.47832495.shaderbundle",
+      "stamp": "2a451e18ad285445",
+      "target": "metalDesktop"
+    },
+    {
+      "family": "material",
+      "id": "physical#shaderbundle",
+      "file": "metal_ios/material.physical.05ccdbdb.shaderbundle",
+      "stamp": "c1cabec72fa9a084",
+      "target": "metalIos"
+    },
+    {
+      "family": "material",
+      "id": "physical#shaderbundle",
+      "file": "opengl_es/material.physical.2c63eac3.shaderbundle",
+      "stamp": "b87364a4b05738e9",
+      "target": "openglEs"
+    },
+    {
+      "family": "material",
+      "id": "physical#sidecar",
+      "file": "metal_desktop/material.physical.47832495.fmat.json",
+      "stamp": "2a451e18ad285445",
+      "target": "metalDesktop"
+    },
+    {
+      "family": "material",
+      "id": "physical#sidecar",
+      "file": "metal_ios/material.physical.05ccdbdb.fmat.json",
+      "stamp": "c1cabec72fa9a084",
+      "target": "metalIos"
+    },
+    {
+      "family": "material",
+      "id": "physical#sidecar",
+      "file": "opengl_es/material.physical.2c63eac3.fmat.json",
+      "stamp": "b87364a4b05738e9",
+      "target": "openglEs"
+    },
+    {
+      "family": "shaderBundle",
+      "id": "base",
+      "file": "metal_desktop/shaderbundle.base.643dd78c.shaderbundle",
+      "stamp": "b7e9fd91ad537d91",
+      "target": "metalDesktop"
+    },
+    {
+      "family": "shaderBundle",
+      "id": "base",
+      "file": "metal_ios/shaderbundle.base.7423e631.shaderbundle",
+      "stamp": "235150daaa023be6",
+      "target": "metalIos"
+    },
+    {
+      "family": "shaderBundle",
+      "id": "base",
+      "file": "opengl_es/shaderbundle.base.3e612025.shaderbundle",
+      "stamp": "5cb15257b937f9e5",
+      "target": "openglEs"
+    }
+  ]
+}

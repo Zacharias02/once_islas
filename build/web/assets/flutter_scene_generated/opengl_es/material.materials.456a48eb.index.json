@@ -1,0 +1,21 @@
+{
+  "schema": 2,
+  "package": "once_islas",
+  "bundleName": "materials",
+  "shaderBundleFileName": "material.materials.456a48eb.shaderbundle",
+  "sidecarFileName": "material.materials.456a48eb.fmat.json",
+  "materials": {
+    "IslandTerrain": {
+      "entryName": "IslandTerrain",
+      "source": "assets/materials/island_terrain.fmat"
+    },
+    "Ocean": {
+      "entryName": "Ocean",
+      "source": "assets/materials/ocean.fmat"
+    },
+    "OnceIslasSky": {
+      "entryName": "OnceIslasSky",
+      "source": "assets/materials/sky.fmat"
+    }
+  }
+}

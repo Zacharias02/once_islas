@@ -1,0 +1,280 @@
+{
+  "IslandTerrain": {
+    "name": "IslandTerrain",
+    "framework_varying_schema": 2,
+    "domain": "surface",
+    "shading_model": "lit",
+    "blending": "opaque",
+    "culling": "back",
+    "uniform_block": "MaterialParams",
+    "attributes": [],
+    "vertex": {
+      "unskinned": "IslandTerrainUnskinnedVertex",
+      "skinned": "IslandTerrainSkinnedVertex",
+      "depth": "IslandTerrainUnskinnedDepthVertex"
+    },
+    "parameters": [
+      {
+        "name": "u_time",
+        "type": "float",
+        "default": 0.0
+      },
+      {
+        "name": "u_sun_dir",
+        "type": "vec3",
+        "default": [
+          -0.3,
+          0.136,
+          -0.944
+        ]
+      },
+      {
+        "name": "u_daylight",
+        "type": "float",
+        "default": 0.0
+      }
+    ],
+    "samplers": []
+  },
+  "Ocean": {
+    "name": "Ocean",
+    "framework_varying_schema": 2,
+    "domain": "surface",
+    "shading_model": "lit",
+    "blending": "alpha",
+    "culling": "back",
+    "engine_inputs": [
+      "scene_depth",
+      "scene_color"
+    ],
+    "uniform_block": "MaterialParams",
+    "attributes": [],
+    "vertex": {
+      "unskinned": "OceanUnskinnedVertex",
+      "skinned": "OceanSkinnedVertex",
+      "depth": "OceanUnskinnedDepthVertex"
+    },
+    "parameters": [
+      {
+        "name": "u_time",
+        "type": "float",
+        "default": 0.0
+      },
+      {
+        "name": "u_shallow_color",
+        "type": "vec4",
+        "default": [
+          0.34,
+          0.68,
+          0.66,
+          1.0
+        ],
+        "hint": {
+          "kind": "source_color"
+        }
+      },
+      {
+        "name": "u_deep_color",
+        "type": "vec4",
+        "default": [
+          0.022,
+          0.095,
+          0.2,
+          1.0
+        ],
+        "hint": {
+          "kind": "source_color"
+        }
+      },
+      {
+        "name": "u_scatter_color",
+        "type": "vec4",
+        "default": [
+          0.98,
+          0.45,
+          0.16,
+          1.0
+        ],
+        "hint": {
+          "kind": "source_color"
+        }
+      },
+      {
+        "name": "u_sun_dir",
+        "type": "vec3",
+        "default": [
+          -0.3,
+          0.136,
+          -0.944
+        ]
+      },
+      {
+        "name": "u_daylight",
+        "type": "float",
+        "default": 0.0
+      },
+      {
+        "name": "u_boat_pos_speed",
+        "type": "vec4",
+        "default": [
+          4.45,
+          0.0,
+          -30.5,
+          0.0
+        ]
+      },
+      {
+        "name": "u_boat_forward",
+        "type": "vec3",
+        "default": [
+          0.0,
+          0.0,
+          -1.0
+        ]
+      },
+      {
+        "name": "u_dash_pos_speed",
+        "type": "vec4",
+        "default": [
+          0.0,
+          -10.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "u_npc_boat_0",
+        "type": "vec4",
+        "default": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "u_npc_boat_1",
+        "type": "vec4",
+        "default": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "u_npc_boat_2",
+        "type": "vec4",
+        "default": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "u_npc_boat_3",
+        "type": "vec4",
+        "default": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "u_npc_boat_4",
+        "type": "vec4",
+        "default": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "u_npc_boat_5",
+        "type": "vec4",
+        "default": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "u_npc_boat_6",
+        "type": "vec4",
+        "default": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "u_npc_boat_7",
+        "type": "vec4",
+        "default": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "u_npc_boat_8",
+        "type": "vec4",
+        "default": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "u_npc_boat_9",
+        "type": "vec4",
+        "default": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "samplers": []
+  },
+  "OnceIslasSky": {
+    "name": "OnceIslasSky",
+    "framework_varying_schema": 2,
+    "domain": "sky",
+    "shading_model": "lit",
+    "blending": "opaque",
+    "culling": "back",
+    "uniform_block": "MaterialParams",
+    "attributes": [],
+    "parameters": [
+      {
+        "name": "u_daylight",
+        "type": "float",
+        "default": 0.0
+      },
+      {
+        "name": "u_time",
+        "type": "float",
+        "default": 0.0
+      },
+      {
+        "name": "u_sun_dir",
+        "type": "vec3",
+        "default": [
+          -0.32,
+          0.016,
+          -0.947
+        ]
+      }
+    ],
+    "samplers": []
+  }
+}

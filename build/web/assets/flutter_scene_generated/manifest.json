@@ -1,0 +1,104 @@
+{
+  "schema": 3,
+  "package": "once_islas",
+  "entries": [
+    {
+      "family": "scene",
+      "id": "assets/models/dash",
+      "file": "scene.dash.afbfe959.fsceneb",
+      "stamp": "b1277ba7024fd808",
+      "source": "assets/models/dash.glb"
+    },
+    {
+      "family": "scene",
+      "id": "assets/models/nipa_hut",
+      "file": "scene.nipa_hut.91b2f856.fsceneb",
+      "stamp": "e31dd8b08b64f218",
+      "source": "assets/models/nipa_hut.glb"
+    },
+    {
+      "family": "scene",
+      "id": "assets/models/palm_tree",
+      "file": "scene.palm_tree.c0a1e478.fsceneb",
+      "stamp": "46e3d18dc00f7055",
+      "source": "assets/models/palm_tree.glb"
+    },
+    {
+      "family": "scene",
+      "id": "assets/models/vinta",
+      "file": "scene.vinta.4644f0d2.fsceneb",
+      "stamp": "4e175b02be4bce2a",
+      "source": "assets/models/vinta.glb"
+    },
+    {
+      "family": "scene",
+      "id": "assets/models/wooden_jetty",
+      "file": "scene.wooden_jetty.92b8cce4.fsceneb",
+      "stamp": "73701bf66ce07f54",
+      "source": "assets/models/wooden_jetty.glb"
+    },
+    {
+      "family": "material",
+      "id": "materials",
+      "file": "metal_desktop/material.materials.cb068bcd.index.json",
+      "stamp": "3ebd4871b8ae3228",
+      "target": "metalDesktop"
+    },
+    {
+      "family": "material",
+      "id": "materials",
+      "file": "metal_ios/material.materials.c09ac1a2.index.json",
+      "stamp": "2ae80eadb18d8e8d",
+      "target": "metalIos"
+    },
+    {
+      "family": "material",
+      "id": "materials",
+      "file": "opengl_es/material.materials.456a48eb.index.json",
+      "stamp": "9cf85678145a389e",
+      "target": "openglEs"
+    },
+    {
+      "family": "material",
+      "id": "materials#shaderbundle",
+      "file": "metal_desktop/material.materials.cb068bcd.shaderbundle",
+      "stamp": "3ebd4871b8ae3228",
+      "target": "metalDesktop"
+    },
+    {
+      "family": "material",
+      "id": "materials#shaderbundle",
+      "file": "metal_ios/material.materials.c09ac1a2.shaderbundle",
+      "stamp": "2ae80eadb18d8e8d",
+      "target": "metalIos"
+    },
+    {
+      "family": "material",
+      "id": "materials#shaderbundle",
+      "file": "opengl_es/material.materials.456a48eb.shaderbundle",
+      "stamp": "9cf85678145a389e",
+      "target": "openglEs"
+    },
+    {
+      "family": "material",
+      "id": "materials#sidecar",
+      "file": "metal_desktop/material.materials.cb068bcd.fmat.json",
+      "stamp": "3ebd4871b8ae3228",
+      "target": "metalDesktop"
+    },
+    {
+      "family": "material",
+      "id": "materials#sidecar",
+      "file": "metal_ios/material.materials.c09ac1a2.fmat.json",
+      "stamp": "2ae80eadb18d8e8d",
+      "target": "metalIos"
+    },
+    {
+      "family": "material",
+      "id": "materials#sidecar",
+      "file": "opengl_es/material.materials.456a48eb.fmat.json",
+      "stamp": "9cf85678145a389e",
+      "target": "openglEs"
+    }
+  ]
+}
