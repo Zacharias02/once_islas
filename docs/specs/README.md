@@ -18,4 +18,4 @@ One folder per feature. Each has:
 | `008-controls` | Every key and mouse control, and the rules per mode |
 | `009-animations` | Dash clips and blending, boats, world, planes, cameras |
 
-See `docs/principles.md` for the rules that apply to all of them.
+See [`docs/principles.md`](../principles.md) for the rules that apply to all of them.

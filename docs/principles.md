@@ -6,7 +6,7 @@ These apply to every change, whatever tool or editor is used.
    platform. Anything platform-specific (audio output, file access) sits behind a small
    interface with one file per platform, e.g. `lib/audio/audio_backend_io.dart` and
    `lib/audio/audio_backend_web.dart`.
-2. **Specs first.** A feature has a folder in `specs/` with `spec.md` (what and why),
+2. **Specs first.** A feature has a folder in `docs/specs/` with `spec.md` (what and why),
    `plan.md` (how) and `tasks.md` (checklist). Update the spec in the same change as the code.
 3. **Procedural over imported.** Islands, ocean, sky, planes and the sand textures are
    generated in code or `.fmat` shaders. New binary assets need a note in `CREDITS.md`.

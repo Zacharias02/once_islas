@@ -1,8 +1,9 @@
 # Once Islas - 3D Flutter Game Demo
 
-A 3D island exploration game inspired by Once Islas in Zamboanga City, Philippines. Walk the beaches as Dash, sail a traditional *vinta* boat, and fly a drone over the archipelago. Built with Flutter, [`flutter_scene`](https://pub.dev/packages/flutter_scene) and Gemini 4 Argon.
+A 3D island exploration game inspired by Once Islas in Zamboanga City, Philippines. Walk the beaches as Dash, sail a traditional *vinta* boat, and fly a drone over the archipelago. Built with Flutter, [`flutter_scene`](https://pub.dev/packages/flutter_scene) and Gemini 4.
 
-> **Demo game presented at Google DevFest ZamPen 2026.** [Flutter Scene](https://pub.dev/packages/flutter_scene) x Gemini 4 Argon Game Demo.
+> 🎤 **Presented at Google DevFest ZamPen 2026**
+> [*"Building Games with Flutter Scene and Gemini 4"*](https://argon-flutter-scene-deck.vercel.app/) - the demo game behind the talk. [View the slides](https://argon-flutter-scene-deck.vercel.app/).
 
 <p align="center">
   <img src="media/screenshot.png" alt="Once Islas gameplay: Dash on Sallangan island with a banner plane overhead" width="800">
@@ -50,7 +51,7 @@ A 3D island exploration game inspired by Once Islas in Zamboanga City, Philippin
 
 ## Documentation & Specifications
 
-- **[`specs/`](specs/README.md)** - one folder per feature (`spec.md`, `plan.md`, `tasks.md`): world, Dash and vinta, cinematic montage, banner planes, HUD and menus, audio, game architecture, controls, animations.
+- **[`docs/specs/`](docs/specs/README.md)** - one folder per feature (`spec.md`, `plan.md`, `tasks.md`): world, Dash and vinta, cinematic montage, banner planes, HUD and menus, audio, game architecture, controls, animations.
 - **[`docs/principles.md`](docs/principles.md)** - rules for every change.
 - **[`docs/walkthrough.md`](docs/walkthrough.md)** - a short tour of the game.
 - **[`docs/platforms.md`](docs/platforms.md)** - what runs where, and the Flutter version note.
@@ -76,6 +77,6 @@ The scripts run `flutter pub get` with the SDK you are about to use, which avoid
 
 ## Credits
 
-Built with Flutter, [flutter_scene](https://pub.dev/packages/flutter_scene) and Gemini 4 Argon.
+Built with Flutter, [flutter_scene](https://pub.dev/packages/flutter_scene), Antigravity and Gemini 4.
 
 This demo was inspired by ["Vibe coding an ocean in Flutter with Google Antigravity | Flutter Scene early demo"](https://www.youtube.com/watch?v=ZOFPpvr2t4A) by [bdero](https://www.youtube.com/@bdero). See [`CREDITS.md`](CREDITS.md) for asset attributions.
