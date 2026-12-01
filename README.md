@@ -1,6 +1,8 @@
 # Once Islas — Flutter 3D Game Open-World Explorer using Flutter Scene
 
 > ⚠️ For the best experience, play this on desktop or computer browsers , not on your phone. This is not yet optimized for mobile.
+>
+> 🎮 Click here to play the game: **[Once Islas Wasm Demo](https://onceislaswasm.vercel.app/)**
 
 A 3D island exploration game inspired by Once Islas in Zamboanga City, Philippines. Walk the beaches as Dash, sail a traditional *vinta* boat, and fly a drone over the archipelago. Built with Flutter, [`flutter_scene`](https://pub.dev/packages/flutter_scene) and Gemini 4.
 
