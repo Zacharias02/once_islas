@@ -55,7 +55,7 @@ A 3D island exploration game inspired by Once Islas in Zamboanga City, Philippin
 
 ## Documentation & Specifications
 
-- **[`docs/specs/`](docs/specs/README.md)** - one folder per feature (`spec.md`, `plan.md`, `tasks.md`): world, Dash and vinta, cinematic montage, banner planes, HUD and menus, audio, game architecture, controls, animations.
+- **[`docs/specs/`](docs/specs/README.md)** - one folder per feature (`spec.md`, `plan.md`, `tasks.md`): world, Dash and vinta, cinematic montage, banner planes, HUD and menus, audio, game architecture, controls, animations, Flutter Scene APIs.
 - **[`docs/principles.md`](docs/principles.md)** - rules for every change.
 - **[`docs/walkthrough.md`](docs/walkthrough.md)** - a short tour of the game.
 - **[`docs/platforms.md`](docs/platforms.md)** - what runs where, and the Flutter version note.

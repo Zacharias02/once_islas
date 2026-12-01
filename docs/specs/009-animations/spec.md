@@ -32,3 +32,13 @@ Clips: `Idle`, `Walk`, `Run`, `JumpStart`, `Jump`, `JumpLand`, `Blink` (always o
 - **Montage:** orbits, cranes, straight-down rise with a turning "up" vector, tracked actors; 0.45 s black dip between shots.
 - **Loading screen:** a small vinta bobs and tilts, the camera swings slowly around it, dots cycle after "Loading Once Islas".
 - **Fades:** 0.9 s loading fade-out; 0.7 s black fade when leaving the montage.
+
+## How to validate
+**Manual**
+1. Dash: stand still (Idle with an occasional blink), walk (Walk), hold `Shift` (Run), press `Space` (JumpStart, Jump, JumpLand). Each change blends with no pop.
+2. Walk and run speed of the animation follows how fast Dash moves, and the camera stays steady.
+3. Board a boat: Dash shrinks to the bow deck and keeps animating; the boat pitches and rolls on the waves and its sail moves.
+4. Fast-moving vintas leave a V-shaped wake; anchored ones do not.
+5. Palms sway, birds flap, crabs scuttle sideways, and footprints fade after about 16 s.
+6. Planes bank into turns and the banner ripples.
+7. Check smoothness at 60 fps. In debug mode use the Flutter performance overlay (`P` in the `flutter run` terminal).

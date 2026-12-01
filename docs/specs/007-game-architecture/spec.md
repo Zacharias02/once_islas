@@ -35,3 +35,14 @@ Switches: `E` boards or leaves a boat, `V` enters or leaves the drone, `K` start
 - The terrain height function is the single source of truth for walking, boats, the map and the horizon.
 - Controllers never talk to each other directly; the world coordinates them.
 - Platform differences live in `*_io.dart` / `*_web.dart` pairs.
+
+## How to validate
+**Automated**
+- `flutter analyze` must report no errors.
+- `flutter test` runs the unit tests for terrain, waves, Dash and boats.
+
+**Manual**
+1. Walk, then press `E` at a boat: the phase changes to sailing, and `E` again returns to walking.
+2. Press `V`, then `Esc`: you return to the mode you were in. Do the same with `K`.
+3. Watch the HUD while moving: it updates smoothly and the frame rate stays near 60 fps.
+4. Check the structure: controllers never import each other, and platform code stays in `*_io.dart` / `*_web.dart` files.

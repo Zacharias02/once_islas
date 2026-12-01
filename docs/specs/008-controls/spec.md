@@ -53,3 +53,13 @@ platform. Keys that do not apply to the current mode are ignored.
 - Dragging the view looks around (also gimbal in drone mode).
 - Clicking the radar opens the map; clicking "Press H to help" opens help.
 - There is no on-screen D-pad; the game is keyboard and mouse only.
+
+## How to validate
+**Manual** (check each row of the key tables in the game)
+1. Open the help panel (`H`): its list matches the tables above.
+2. On foot: test `W A S D`, arrows, `Shift`, `R`, `Caps Lock`, `Space`, mouse drag, `E` and `M`.
+3. Sailing: test throttle, steer, `E` to anchor and `E` to hop to another vinta.
+4. Drone: test `V`, `P`, `[` `]`, `,` `.`, fly keys, `Space`, `C`, `Q` and `Shift`.
+5. Others: test `T`, `L`, `K`, `U`, `H` and `Esc`.
+6. Mode rules: in drone view `M E T L K U` are ignored; in the montage only `Esc` works; with the help panel open only `H` and `Esc` work; with the map open movement keys are ignored.
+7. Click the radar to open the map and click "Press H to help" to open help.

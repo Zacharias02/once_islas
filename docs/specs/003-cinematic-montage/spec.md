@@ -25,3 +25,13 @@ A 12-shot film sequence (about 108 s) that shows the archipelago, Dash, the plan
 - Each loop restarts in bright daylight.
 - Only `Esc` works; it fades to black. On exit Dash, the vinta, the planes, the camera direction and the time of day are restored.
 - All text and controls are hidden except the demo footer and "Press Esc to exit".
+
+## How to validate
+**Manual**
+1. Press `K`: a 12-shot film starts with letterbox bars. Only the demo footer and "Press Esc to exit" are visible.
+2. Press other keys (`W`, `E`, `M`, `T`, `V`): nothing happens.
+3. In the two walking shots Dash is already walking on the first frame, not idle.
+4. In the sunset shot the sun slowly goes down over about 12 s and Dash stays low in frame.
+5. The full run takes about 108 s. When it loops, the first shot is in bright daylight again.
+6. Press `Esc` at any moment: the screen fades to black over 0.7 s. Afterwards Dash, the vinta, the planes, the camera direction and the time of day are back as they were.
+7. Start the montage while sailing and while in drone view, then exit: you return to the mode you came from.
